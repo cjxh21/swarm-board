@@ -1,0 +1,33 @@
+{
+  "_comment": "Copy the matching block into Antigravity (~/.gemini/config/mcp_config.json), Codex (~/.codex/config.toml), or Gemini CLI (~/.gemini/settings.json). Run ./swarmctl init to generate a tailored config.",
+  "mcpServers": {
+    "swarm-board": {
+      "command": "python3",
+      "args": ["-m", "swarm_board.mcp_server"],
+      "env": {
+        "PYTHONPATH": "/path/to/swarm-board",
+        "SWARM_WAKE_ENABLED": "1"
+      }
+    },
+    "swarm-board-http-example": {
+      "serverUrl": "http://<your-tailscale-ip>:17630/mcp",
+      "headers": {
+        "Authorization": "Bearer <SWARM_HTTP_TOKEN>"
+      }
+    }
+  },
+  "codexTomlExample": {
+    "stdio": "[mcp_servers.swarm-board]\ncommand = \"python3\"\nargs = [\"-m\", \"swarm_board.mcp_server\"]\n[mcp_servers.swarm-board.env]\nPYTHONPATH = \"/path/to/swarm-board\"\n",
+    "http": "[mcp_servers.swarm-board]\nurl = \"http://<your-tailscale-ip>:17630/mcp\"\nbearer_token_env_var = \"SWARM_HTTP_TOKEN\"\n"
+  },
+  "geminiCliExample": {
+    "mcpServers": {
+      "swarm-board": {
+        "serverUrl": "http://<your-tailscale-ip>:17630/mcp",
+        "headers": {
+          "Authorization": "Bearer <SWARM_HTTP_TOKEN>"
+        }
+      }
+    }
+  }
+}

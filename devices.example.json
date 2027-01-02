@@ -1,0 +1,57 @@
+{
+  "admin_key": "env:HUB_ADMIN_KEY",
+  "bearer_token": "env:HUB_BEARER_TOKEN",
+  "register_token": "env:HUB_REGISTER_TOKEN",
+  "trusted_mode": false,
+  "heartbeat_ttl_seconds": 60,
+  "devices": {
+    "mac-dev": {
+      "type": "node",
+      "url": "http://127.0.0.1:8771",
+      "device_key": "env:DEVICE_KEY_MAC_DEV",
+      "platform": "macOS",
+      "description": "Local Mac development workstation (native hubctl node)",
+      "roots": [
+        "/Users/example/Developer"
+      ],
+      "capabilities": [
+        "read_file",
+        "write_file",
+        "apply_patch",
+        "list_directory",
+        "search_files",
+        "run_command",
+        "git_read",
+        "git_exec"
+      ]
+    },
+    "win-gpu": {
+      "type": "mcp_http",
+      "url": "https://win-gpu.tailnet.ts.net:8443/mcp",
+      "device_key": "env:DEVICE_KEY_WIN_GPU",
+      "bearer_token": "env:UPSTREAM_GEMINI_BRIDGE_WIN_TOKEN",
+      "platform": "Windows",
+      "description": "Upstream Gemini Bridge HTTP MCP proxy (no changes required on existing bridge)",
+      "capabilities": [
+        "read_file",
+        "write_file",
+        "apply_patch",
+        "list_directory",
+        "search_files",
+        "run_command",
+        "git_read",
+        "git_exec"
+      ],
+      "tool_map": {
+        "read_file": "read_file",
+        "write_file": "write_file",
+        "apply_patch": "apply_patch",
+        "list_directory": "list_directory",
+        "search_files": "search_files",
+        "run_command": "run_command",
+        "git_read": "git_read",
+        "git_exec": "git_exec"
+      }
+    }
+  }
+}

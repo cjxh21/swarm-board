@@ -1,0 +1,2738 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Swarm Board</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+<link rel="icon" type="image/png" href="/avatars/lead.png?v=4" />
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0c10;
+    --bg-sidebar: #0e1016;
+    --bg-elev: #13161f;
+    --bg-hover: #1a1e2a;
+    --hex-fill: #13161f;
+    --hex-fill-hover: #1b202e;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #eceef4;
+    --text-muted: #8e95a6;
+    --text-dim: #5d6476;
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.16);
+    --blue: #60a5fa;
+    --blue-soft: rgba(96, 165, 250, 0.16);
+    --cyan: #2dd4bf;
+    --cyan-soft: rgba(45, 212, 191, 0.16);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.16);
+    --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.16);
+    --red: #f87171;
+    --pill-bg: #11131b;
+    --edge-default: rgba(148, 163, 184, 0.3);
+    --scroll-thumb: rgba(255, 255, 255, 0.11);
+    --scroll-thumb-hover: rgba(255, 255, 255, 0.24);
+    --shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #ffffff;
+    --bg-sidebar: #f7f8fb;
+    --bg-elev: #f5f7fa;
+    --bg-hover: #eaeef5;
+    --hex-fill: #f6f8fc;
+    --hex-fill-hover: #ebf0f8;
+    --border: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --text: #111827;
+    --text-muted: #525b6e;
+    --text-dim: #8a94a6;
+    --green: #10b981;
+    --green-soft: rgba(16, 185, 129, 0.14);
+    --blue: #3b82f6;
+    --blue-soft: rgba(59, 130, 246, 0.14);
+    --cyan: #0d9488;
+    --cyan-soft: rgba(13, 148, 136, 0.14);
+    --amber: #d97706;
+    --amber-soft: rgba(217, 119, 6, 0.14);
+    --violet: #7c3aed;
+    --violet-soft: rgba(124, 58, 237, 0.14);
+    --red: #dc2626;
+    --pill-bg: #ffffff;
+    --edge-default: rgba(100, 116, 139, 0.34);
+    --scroll-thumb: rgba(15, 23, 42, 0.14);
+    --scroll-thumb-hover: rgba(15, 23, 42, 0.28);
+    --shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  *::-webkit-scrollbar-corner { background: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  .layout {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+
+  /* ---------- Left Sidebar (Antigravity Session Switcher) ---------- */
+  .sidebar {
+    width: 248px;
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transition: width 0.18s ease, opacity 0.18s ease;
+  }
+  .sidebar.collapsed {
+    width: 0;
+    border-right: none;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sidebar-head {
+    height: 46px;
+    padding: 0 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-weight: 650;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .sidebar-search-wrap {
+    padding: 10px 12px 6px;
+    flex-shrink: 0;
+  }
+  .sidebar-search {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-size: 12px;
+    outline: none;
+  }
+  .sidebar-search:focus { border-color: var(--border-strong); }
+  .room-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .room-section-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    padding: 8px 8px 4px;
+  }
+  .room-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .room-item:hover { background: var(--bg-hover); }
+  .room-item.active {
+    background: var(--bg-elev);
+    border-color: var(--border-strong);
+  }
+  .room-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .room-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .room-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--text-dim);
+  }
+  .room-dot.running { background: var(--green); box-shadow: 0 0 7px var(--green); }
+  .room-dot.todo { background: var(--amber); }
+  .room-dot.done { background: var(--green); opacity: 0.55; }
+  .room-name {
+    font-size: 12.5px;
+    font-weight: 550;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .room-frac {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .room-top-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .room-unread-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 6px var(--blue);
+    flex-shrink: 0;
+  }
+  .room-unread-badge {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--blue);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .room-item.has-unread .room-name {
+    font-weight: 650;
+  }
+  .room-item-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--text-dim);
+    padding-left: 14px;
+  }
+  .sidebar-foot {
+    padding: 10px 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .archive-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .archive-toggle input { accent-color: var(--blue); cursor: pointer; }
+
+  /* ---------- Right Main Column ---------- */
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    height: 46px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 12px;
+  }
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .current-room-title {
+    font-weight: 600;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lead-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--amber);
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .lead-link-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--amber);
+  }
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--green);
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 999px;
+    transition: background 0.15s;
+  }
+  .live-badge:hover { background: var(--green-soft); }
+  .live-badge.paused { color: var(--amber); }
+  .live-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .live-badge:not(.paused) .live-dot {
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
+  .icon-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+    background: var(--bg-hover);
+  }
+  .icon-btn.notify-on {
+    color: var(--blue);
+    border-color: rgba(96, 165, 250, 0.45);
+    background: var(--blue-soft);
+  }
+
+  /* ---------- Tabs Row ---------- */
+  .tabs-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    height: 38px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    height: 100%;
+  }
+  .tab {
+    position: relative;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    padding: 0 2px;
+    transition: color 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); }
+  .tab.active::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--text);
+    border-radius: 2px 2px 0 0;
+  }
+  .tab-count {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .tab.active .tab-count { color: var(--text-muted); }
+
+  /* Role Pills (4 distinct Swarm roles) */
+  .role-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    padding: 1px 6px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+  .role-chip.lead { color: var(--amber); background: var(--amber-soft); border: 1px solid rgba(251, 191, 36, 0.35); }
+  .role-chip.worker { color: var(--blue); background: var(--blue-soft); border: 1px solid rgba(96, 165, 250, 0.32); }
+  .role-chip.reviewer { color: var(--cyan); background: var(--cyan-soft); border: 1px solid rgba(45, 212, 191, 0.38); }
+  .role-chip.monitor { color: var(--violet); background: var(--violet-soft); border: 1px solid rgba(167, 139, 250, 0.38); }
+
+  /* ---------- Main Panels ---------- */
+  .view-panel {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .view-panel.active { display: flex; }
+
+  /* ---------- Graph Tab ---------- */
+  .scrubber-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 18px 8px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .scrubber-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .scrub-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .scrub-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .scrub-btn:hover { color: var(--text); background: var(--bg-hover); }
+  .scrub-btn.primary {
+    border-color: var(--border-strong);
+    color: var(--text);
+    background: var(--bg-elev);
+  }
+  .scrub-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--border-strong);
+    outline: none;
+    cursor: pointer;
+  }
+  .scrub-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--text);
+    cursor: pointer;
+    transition: transform 0.12s;
+  }
+  .scrub-slider::-webkit-slider-thumb:hover { transform: scale(1.25); }
+
+  .scrubber-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .meta-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .segmented {
+    display: inline-flex;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+  }
+  .seg-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+  .seg-btn.active {
+    background: var(--bg-hover);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  }
+  .mini-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .mini-check input { accent-color: var(--blue); cursor: pointer; }
+
+  /* Canvas Stage */
+  .stage-wrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #graph-svg {
+    width: 100%;
+    height: 100%;
+    flex: 1;
+    display: block;
+    user-select: none;
+  }
+  .graph-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 6px 18px 8px;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-line {
+    display: inline-block;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+  }
+  .legend-line.green { background: var(--green); }
+  .legend-line.blue { background: var(--blue); }
+  .legend-line.amber {
+    background: repeating-linear-gradient(90deg, var(--amber) 0 4px, transparent 4px 7px);
+  }
+  .legend-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .legend-dot.working { background: var(--green); }
+  .legend-dot.waiting { border: 1.5px solid var(--text-muted); }
+
+  /* Cat Mascot Animations */
+  @keyframes catFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+  }
+  .cat-active { animation: catFloat 1.9s ease-in-out infinite; }
+  .cat-review { animation: catFloat 2.6s ease-in-out infinite; }
+  @keyframes edgeFlow {
+    to { stroke-dashoffset: -24; }
+  }
+  .edge-flowing { animation: edgeFlow 1.2s linear infinite; }
+  .hex-group { cursor: pointer; }
+  .hex-group:hover .hex-poly { fill: var(--hex-fill-hover); }
+  .pill-node { cursor: pointer; transition: opacity 0.16s; }
+  .pill-edge { transition: opacity 0.16s, stroke-width 0.16s; }
+
+  /* Bottom Single-Post Strip */
+  .post-strip {
+    border-top: 1px solid var(--border);
+    background: var(--bg-elev);
+    padding: 10px 18px;
+    min-height: 62px;
+    max-height: 92px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .post-strip:hover { background: var(--bg-hover); }
+  .post-strip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .post-strip-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .mini-avatar {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .post-author { font-weight: 600; color: var(--text); }
+  .post-target { color: var(--blue); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+  .post-time { color: var(--text-dim); font-size: 11.5px; white-space: nowrap; }
+  .post-strip-body {
+    color: var(--text-muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- Board Tab ---------- */
+  .board-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .filter-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .filter-pill {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .filter-pill.active {
+    background: var(--bg-hover);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+  .board-search {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-size: 12px;
+    width: 220px;
+    outline: none;
+  }
+  .board-feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .feed-item {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .feed-item.monitor { border-color: rgba(167, 139, 250, 0.38); }
+  .feed-item.reviewer { border-color: rgba(45, 212, 191, 0.38); }
+  .feed-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .feed-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .badge.done { color: var(--green); border-color: rgba(52, 211, 153, 0.35); }
+  .badge.running { color: var(--blue); border-color: rgba(96, 165, 250, 0.35); }
+  .badge.review { color: var(--cyan); border-color: rgba(45, 212, 191, 0.4); }
+  .badge.todo, .badge.blocked { color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+  .badge.failed, .badge.cancelled { color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+  .feed-body {
+    color: var(--text);
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .composer {
+    border-top: 1px solid var(--border);
+    padding: 10px 18px;
+    background: var(--bg-elev);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .composer-inner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 860px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .composer input, .composer select {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    outline: none;
+  }
+  .composer input { flex: 1; }
+  .composer button {
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: 7px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .composer button:disabled { opacity: 0.45; cursor: default; }
+
+  /* ---------- Members Tab ---------- */
+  .members-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px 28px;
+    max-width: 780px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .member-group-title {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .member-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-elev);
+  }
+  .member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.14s;
+  }
+  .member-row:last-child { border-bottom: none; }
+  .member-row:hover { background: var(--bg-hover); }
+  .member-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .member-avatar {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status-dot.waiting { border: 1.5px solid var(--amber); }
+  .status-dot.done { background: var(--text-dim); }
+  .member-name { font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .member-sub {
+    color: var(--text-muted);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 360px;
+  }
+  .member-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+    font-size: 11.5px;
+    flex-shrink: 0;
+  }
+
+  /* ---------- Lightweight Slide-Over Drawer ---------- */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    z-index: 40;
+  }
+  .drawer-backdrop.open { display: block; }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(420px, 92vw);
+    background: var(--bg-elev);
+    border-left: 1px solid var(--border-strong);
+    box-shadow: var(--shadow);
+    transform: translateX(100%);
+    transition: transform 0.2s ease;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .drawer-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .drawer-title { font-weight: 600; font-size: 14px; }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .task-mini {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .task-mini-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .task-mini-title { font-weight: 600; font-size: 13px; }
+  .task-mini-desc { color: var(--text-muted); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  .task-mini-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    flex-wrap: wrap;
+  }
+  .mini-btn {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 6px;
+    padding: 3px 9px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .mini-btn:hover { color: var(--text); border-color: var(--border-strong); }
+  .mini-btn.danger:hover { color: var(--red); border-color: rgba(248, 113, 113, 0.45); }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--text-dim);
+    padding: 32px;
+    text-align: center;
+  }
+
+  @media (max-width: 780px) {
+    .sidebar {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 35;
+      box-shadow: var(--shadow);
+    }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Left Swarm Session Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-head">
+      <div class="brand">
+        <img src="/avatars/lead.png?v=4" alt="Swarm" />
+        <span class="brand-title">Swarm Board</span>
+      </div>
+      <button id="sidebar-collapse" class="icon-btn" title="收起任务栏">«</button>
+    </div>
+    <div class="sidebar-search-wrap">
+      <input id="room-search" class="sidebar-search" type="search" placeholder="搜索 Swarm 任务房间..." />
+    </div>
+    <div id="room-list" class="room-list"></div>
+    <div class="sidebar-foot">
+      <label class="archive-toggle">
+        <input type="checkbox" id="include-archived" />
+        显示已归档
+      </label>
+      <span id="room-total-badge" style="font-size:11px;color:var(--text-dim);"></span>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button id="sidebar-open" class="icon-btn" style="display:none;" title="展开任务栏">☰</button>
+        <span id="current-room-title" class="current-room-title">Swarm</span>
+        <span id="current-room-pill" class="role-chip lead" style="display:none;"></span>
+        <a id="current-lead-link" class="lead-link-btn" href="#" target="swarm_lead_window" rel="noopener noreferrer" style="display:none;" title="复用同一窗口打开当前 Lead（可配合浏览器左右分屏使用）；右键/中键可新开标签页">打开当前 Lead ↗</a>
+      </div>
+      <div class="top-right">
+        <span id="live-badge" class="live-badge" title="点击回到最新 Live 状态">
+          <span class="live-dot"></span>
+          <span id="live-text">Live</span>
+        </span>
+        <button id="notify-btn" class="icon-btn" title="开启通知（仅主 Agent 完成 / S2E 评审通过或不通过）" aria-pressed="false">🔕</button>
+        <button id="theme-btn" class="icon-btn" title="切换浅色/深色主题">☀</button>
+      </div>
+    </header>
+
+    <nav class="tabs-bar">
+      <div class="tabs">
+        <button class="tab active" data-tab="graph">Graph</button>
+        <button class="tab" data-tab="board">Board <span id="tab-board-count" class="tab-count">0</span></button>
+        <button class="tab" data-tab="members">Members <span id="tab-members-count" class="tab-count">0</span></button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-dim);">
+        <span class="role-chip lead">LEAD</span>
+        <span class="role-chip worker">WORKER</span>
+        <span class="role-chip reviewer">S2E</span>
+        <span class="role-chip monitor">MONITOR</span>
+      </div>
+    </nav>
+
+    <!-- Tab 1: Graph -->
+    <section id="panel-graph" class="view-panel active">
+      <div class="scrubber-bar">
+        <div class="scrubber-top">
+          <div class="scrub-controls">
+            <button id="btn-prev" class="scrub-btn" title="上一步">⟨</button>
+            <button id="btn-play" class="scrub-btn primary" title="播放/暂停回放">▶</button>
+            <button id="btn-next" class="scrub-btn" title="下一步">⟩</button>
+          </div>
+          <input id="scrub-slider" class="scrub-slider" type="range" min="0" max="0" value="0" />
+          <button id="btn-jump-live" class="scrub-btn" style="width:auto;padding:0 8px;font-size:11.5px;color:var(--green);" title="跳到最新">● Live</button>
+        </div>
+        <div class="scrubber-meta">
+          <span id="scrub-summary">0 events</span>
+          <div class="meta-right">
+            <div class="segmented">
+              <button id="mode-hive" class="seg-btn active">Hive</button>
+              <button id="mode-mentions" class="seg-btn">Mentions</button>
+            </div>
+            <label class="mini-check">
+              <input type="checkbox" id="hide-done" />
+              Hide done
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <svg id="graph-svg" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="graph-legend" class="graph-legend"></div>
+      </div>
+
+      <div id="post-strip" class="post-strip" title="点击查看当前任务的 Board 完整动态">
+        <div class="post-strip-head">
+          <div class="post-strip-who">
+            <img id="strip-avatar" class="mini-avatar" src="/avatars/lead.png?v=4" alt="" />
+            <span id="strip-author" class="post-author">Coordinator</span>
+            <span id="strip-role" class="role-chip lead">LEAD</span>
+            <span id="strip-target" class="post-target"></span>
+          </div>
+          <span id="strip-time" class="post-time"></span>
+        </div>
+        <div id="strip-body" class="post-strip-body">等待机器猫小队开工…</div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Board (Strictly Current Room) -->
+    <section id="panel-board" class="view-panel">
+      <div class="board-toolbar">
+        <div class="filter-pills">
+          <button class="filter-pill active" data-filter="all">All</button>
+          <button class="filter-pill" data-filter="message">Messages</button>
+          <button class="filter-pill" data-filter="task">Tasks</button>
+          <button class="filter-pill" data-filter="monitor">@monitor</button>
+        </div>
+        <input id="board-search" class="board-search" type="search" placeholder="筛选当前任务动态..." />
+      </div>
+      <div id="board-feed" class="board-feed"></div>
+      <form id="composer-form" class="composer">
+        <div class="composer-inner">
+          <select id="composer-lane" title="可选：指定 @lane"></select>
+          <input id="composer-input" type="text" placeholder="向当前任务房间发送消息…" autocomplete="off" />
+          <button id="composer-send" type="submit">发送</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Tab 3: Members (Strictly Current Room) -->
+    <section id="panel-members" class="view-panel">
+      <div id="members-wrap" class="members-wrap"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Lightweight Slide-Over Drawer -->
+<div id="drawer-backdrop" class="drawer-backdrop"></div>
+<aside id="drawer" class="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-title-wrap">
+      <img id="drawer-avatar" class="member-avatar" src="/avatars/worker.png?v=4" alt="" />
+      <span id="drawer-title" class="drawer-title">Details</span>
+      <span id="drawer-role" class="role-chip worker">WORKER</span>
+    </div>
+    <button id="drawer-close" class="icon-btn" title="关闭">✕</button>
+  </div>
+  <div id="drawer-body" class="drawer-body"></div>
+</aside>
+
+<script>
+(() => {
+  const READ_STATE_KEY = "swarm-room-read-state";
+  const NOTIFY_ENABLED_KEY = "swarm-notify-enabled";
+  const BASE_TITLE = "Swarm Board";
+  const LEAD_WINDOW_NAME = "swarm_lead_window";
+
+  const state = {
+    tasks: [],
+    workers: [],
+    messages: [], // strictly fetched for current room
+    allMessages: [], // recent messages across rooms for unread counts & desktop notifications
+    watchdog: null,
+    room: "",
+    roomSearch: "",
+    includeArchived: false,
+    activeTab: "graph",
+    graphMode: "hive",
+    hideDone: false,
+    boardFilter: "all",
+    boardQuery: "",
+    timeline: [],
+    cursor: 0,
+    isLive: true,
+    playing: false,
+    playTimer: null,
+    hoverNode: null,
+    readState: {},
+    readStateInitialized: false,
+    unreadByRoom: new Map(),
+    notifyEnabled: false,
+    notifySeeded: false,
+    seenNotifyKeys: new Set(),
+  };
+
+  function loadReadState() {
+    try {
+      const raw = localStorage.getItem(READ_STATE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          state.readState = parsed;
+          return true;
+        }
+      }
+    } catch {}
+    state.readState = {};
+    return false;
+  }
+
+  function saveReadState() {
+    try {
+      localStorage.setItem(READ_STATE_KEY, JSON.stringify(state.readState));
+    } catch {}
+  }
+
+  function roomEventSnapshots() {
+    const map = new Map();
+    const ensure = (room) => {
+      if (!map.has(room)) map.set(room, { maxTs: 0, count: 0, events: [] });
+      return map.get(room);
+    };
+    for (const t of state.tasks) {
+      const r = roomOfTask(t);
+      const bucket = ensure(r);
+      const created = Number(t.created_at || 0);
+      const updated = Number(t.updated_at || created);
+      bucket.count += 1;
+      bucket.maxTs = Math.max(bucket.maxTs, created);
+      bucket.events.push({ key: `t-c-${t.task_id}`, ts: created });
+      if (updated > created + 1 && ["running", "review", "done", "failed", "cancelled", "blocked"].includes(t.status)) {
+        bucket.count += 1;
+        bucket.maxTs = Math.max(bucket.maxTs, updated);
+        bucket.events.push({ key: `t-u-${t.task_id}-${t.status}-${updated}`, ts: updated });
+      }
+    }
+    for (const m of state.allMessages) {
+      const r = (m.room || "").trim();
+      if (!r) continue;
+      const bucket = ensure(r);
+      const ts = Number(m.created_at || 0);
+      bucket.count += 1;
+      bucket.maxTs = Math.max(bucket.maxTs, ts);
+      bucket.events.push({ key: `m-${m.id}`, ts });
+    }
+    return map;
+  }
+
+  function markRoomRead(room, snapshots) {
+    if (!room) return;
+    const snaps = snapshots || roomEventSnapshots();
+    const snap = snaps.get(room) || { maxTs: 0, count: 0 };
+    state.readState[room] = { ts: snap.maxTs, count: snap.count };
+    state.unreadByRoom.set(room, 0);
+    saveReadState();
+  }
+
+  function recomputeUnread() {
+    const snaps = roomEventSnapshots();
+    if (!state.readStateInitialized) {
+      if (!state.boardLoadedOnce) return;
+      // First load with empty localStorage: seed existing rooms as read to avoid false unread noise
+      const hadSaved = Object.keys(state.readState).length > 0;
+      if (!hadSaved) {
+        for (const [r, snap] of snaps.entries()) {
+          state.readState[r] = { ts: snap.maxTs, count: snap.count };
+        }
+        saveReadState();
+      }
+      state.readStateInitialized = true;
+    }
+    const nextUnread = new Map();
+    let totalUnread = 0;
+    for (const [r, snap] of snaps.entries()) {
+      if (r === state.room) {
+        state.readState[r] = { ts: snap.maxTs, count: snap.count };
+        nextUnread.set(r, 0);
+        continue;
+      }
+      const saved = state.readState[r];
+      if (!saved) {
+        // Brand-new room appeared after initial load
+        nextUnread.set(r, snap.count);
+        totalUnread += snap.count;
+        continue;
+      }
+      const savedTs = Number(saved.ts || 0);
+      const savedCount = Number(saved.count || 0);
+      const newerByTs = snap.events.filter((ev) => ev.ts > savedTs).length;
+      const newerByCount = Math.max(0, snap.count - savedCount);
+      const unread = Math.max(newerByTs, newerByCount);
+      nextUnread.set(r, unread);
+      totalUnread += unread;
+    }
+    state.unreadByRoom = nextUnread;
+    saveReadState();
+    updateDocumentTitle(totalUnread);
+  }
+
+  function updateDocumentTitle(totalUnread) {
+    const n = Number(totalUnread || 0);
+    document.title = n > 0 ? `(${n}) ${BASE_TITLE}` : BASE_TITLE;
+  }
+
+  function isLeadTask(t) {
+    if (!t) return false;
+    return !t.parent_task_id || /lead/i.test(t.lane || "");
+  }
+
+  function parseS2EReviewVerdict(text) {
+    const s = String(text || "");
+    if (/\b(S2E\s+REJECT|REJECTED|REJECT)\b|评审不通过|评审打回|打回重做|驳回/i.test(s)) return "REJECT";
+    if (/\b(S2E\s+PASS|VERDICT\s*[:=]\s*PASS)\b|评审通过|验收通过/i.test(s)) return "PASS";
+    return "";
+  }
+
+  function updateNotifyButton() {
+    const btn = document.getElementById("notify-btn");
+    if (!btn) return;
+    const supported = "Notification" in window;
+    const secure = window.isSecureContext !== false;
+    const perm = supported ? Notification.permission : "denied";
+    const active = state.notifyEnabled;
+    btn.classList.toggle("notify-on", active);
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
+    btn.textContent = active ? "🔔" : "🔕";
+    if (active && supported && perm === "granted") {
+      btn.title = "通知已开启（仅主 Agent 完成 / S2E 评审通过或不通过），点击关闭";
+    } else if (active && (!secure || perm !== "granted")) {
+      btn.title = "已开启页内提示（当前为 http 非安全域，浏览器拦截系统弹窗；可改用 localhost/HTTPS 开启系统通知），点击关闭";
+    } else if (!supported) {
+      btn.title = "开启页内提示（仅主 Agent 完成 / S2E 评审通过或不通过）";
+    } else if (perm === "denied") {
+      btn.title = "浏览器拦截系统通知（非 HTTPS 或已拒绝），点击可开启页内提示";
+    } else {
+      btn.title = "开启通知（仅主 Agent 完成 / S2E 评审通过或不通过）";
+    }
+  }
+
+  function showInPageToast({ room, title, body }) {
+    let wrap = document.getElementById("swarm-toast-wrap");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "swarm-toast-wrap";
+      wrap.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:340px;pointer-events:none;";
+      document.body.appendChild(wrap);
+    }
+    const el = document.createElement("div");
+    el.style.cssText = "pointer-events:auto;cursor:pointer;background:rgba(17,24,39,0.94);color:#f9fafb;border:1px solid rgba(99,102,241,0.45);border-radius:10px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,0.35);font-size:12px;line-height:1.45;";
+    el.innerHTML = `<div style="font-weight:600;margin-bottom:2px;">${esc(title)}</div><div style="opacity:0.85;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;">${esc(String(body || "").slice(0, 140))}</div>`;
+    while (wrap.children.length >= 5) {
+      wrap.firstChild.remove();
+    }
+    const timer = setTimeout(() => el.remove(), 9000);
+    el.onclick = () => {
+      clearTimeout(timer);
+      el.remove();
+      if (room) switchToRoom(room);
+    };
+    wrap.appendChild(el);
+  }
+
+  function emitDesktopNotification({ key, room, title, body }) {
+    if (!state.notifyEnabled) return;
+    showInPageToast({ room, title, body });
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    try {
+      const notif = new Notification(title, {
+        body: String(body || "").slice(0, 180),
+        tag: key,
+        icon: "/avatars/lead.png?v=4",
+      });
+      notif.onclick = () => {
+        try { window.focus(); } catch {}
+        notif.close();
+        if (room) switchToRoom(room);
+      };
+    } catch (err) {
+      console.warn("[swarm-ui] notification failed", err);
+    }
+  }
+
+  function rememberNotifyKey(key) {
+    if (state.seenNotifyKeys.size >= 2000) {
+      const oldest = state.seenNotifyKeys.values().next().value;
+      if (oldest !== undefined) state.seenNotifyKeys.delete(oldest);
+    }
+    rememberNotifyKey(key);
+  }
+
+  function checkDesktopNotifications() {
+    const candidates = [];
+    for (const m of state.allMessages) {
+      const r = (m.room || "").trim();
+      const key = `m-${m.id}`;
+      if (state.seenNotifyKeys.has(key)) continue;
+      rememberNotifyKey(key);
+      if (!state.notifySeeded) continue;
+      const sender = String(m.sender || "").trim();
+      const body = String(m.body || "");
+      const isReviewer = /s2e|review/i.test(sender);
+      const verdict = parseS2EReviewVerdict(body);
+      if (!isReviewer || !verdict) continue;
+      candidates.push({
+        key,
+        room: r,
+        title: `[${r || "Swarm"}] S2E 评审${verdict === "PASS" ? "通过" : "不通过"}`,
+        body,
+      });
+    }
+    for (const t of state.tasks) {
+      const r = roomOfTask(t);
+      const isLeadDone = isLeadTask(t) && t.status === "done";
+      const isReviewerTask = /s2e|review/i.test(t.lane || "") || /s2e.*评审|reviewer/i.test(t.title || "");
+      const verdict = isReviewerTask ? parseS2EReviewVerdict(`${t.result_summary || ""} ${t.title || ""}`) : "";
+      if (!isLeadDone && !verdict) continue;
+      const key = `t-${t.task_id}-${t.status}-${verdict}-${t.updated_at || 0}`;
+      if (state.seenNotifyKeys.has(key)) continue;
+      rememberNotifyKey(key);
+      if (!state.notifySeeded) continue;
+      const label = verdict
+        ? `S2E 评审${verdict === "PASS" ? "通过" : "不通过"}`
+        : "主 Agent 已完成";
+      candidates.push({
+        key,
+        room: r,
+        title: `[${r}] ${label} · ${t.title || t.lane || t.task_id}`,
+        body: t.result_summary || t.title || t.task_id,
+      });
+    }
+    state.notifySeeded = true;
+    if (candidates.length === 0) return;
+    for (const c of candidates.slice(-3)) {
+      emitDesktopNotification(c);
+    }
+  }
+
+  async function switchToRoom(targetRoom) {
+    if (!targetRoom) return;
+    const changed = state.room !== targetRoom;
+    state.room = targetRoom;
+    markRoomRead(targetRoom);
+    if (changed) {
+      state.isLive = true;
+      stopPlayback();
+      await fetchRoomMessages();
+    }
+    renderAll();
+  }
+
+  function roleOf(name) {
+    const k = String(name || "").toLowerCase().replace(/^@/, "");
+    if (k === "coordinator" || k === "lead" || k === "main" || /-lead$/i.test(k)) return "lead";
+    if (k === "monitor" || k === "watchdog") return "monitor";
+    if (k.includes("review") || k.includes("verifier") || k.includes("s2e")) return "reviewer";
+    return "worker";
+  }
+
+  function isLeadLane(name) {
+    return roleOf(name) === "lead";
+  }
+
+  function avatarFor(name) {
+    const r = roleOf(name);
+    if (r === "lead") return "/avatars/lead.png?v=4";
+    if (r === "reviewer") return "/avatars/reviewer.png?v=4";
+    if (r === "monitor") return "/avatars/monitor.png?v=4";
+    return "/avatars/worker.png?v=4";
+  }
+
+  function roleLabel(role) {
+    if (role === "lead") return "LEAD";
+    if (role === "reviewer") return "S2E";
+    if (role === "monitor") return "MONITOR";
+    return "WORKER";
+  }
+
+  function roleColor(role) {
+    if (role === "lead") return "var(--amber)";
+    if (role === "reviewer") return "var(--cyan)";
+    if (role === "monitor") return "var(--violet)";
+    return "var(--blue)";
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function isSafeHttpUrl(u) {
+    const s = String(u || "").trim();
+    if (!s) return false;
+    try {
+      const parsed = new URL(s);
+      return parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      return false;
+    }
+  }
+
+  function fmtRel(tsSec) {
+    if (!tsSec) return "";
+    const diff = Math.max(0, Math.floor(Date.now() / 1000 - tsSec));
+    if (diff < 10) return "just now";
+    if (diff < 60) return `${diff}s ago`;
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  }
+
+  function fmtSpan(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    if (s < 60) return `${s}s`;
+    const m = Math.floor(s / 60);
+    if (m < 60) return `${m}m ${s % 60}s`;
+    const h = Math.floor(m / 60);
+    return `${h}h ${m % 60}m`;
+  }
+
+  function fmtClock(tsSec) {
+    if (!tsSec) return "";
+    const d = new Date(tsSec * 1000);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function roomOfTask(t) {
+    return (t.room || t.project || "default").trim();
+  }
+
+  function currentRoomTasks() {
+    if (!state.room) return [];
+    return state.tasks.filter((t) => roomOfTask(t) === state.room);
+  }
+
+  // Strictly build timeline for the CURRENT room only
+  function buildTimeline() {
+    const items = [];
+    const tasks = currentRoomTasks();
+    for (const t of tasks) {
+      const lane = (t.lane || "worker").trim();
+      const created = Number(t.created_at || 0);
+      const updated = Number(t.updated_at || created);
+      const laneIsLead = isLeadLane(lane);
+      if (!laneIsLead) {
+        items.push({
+          kind: "task",
+          id: `t-create-${t.task_id}`,
+          ts: created,
+          from: "coordinator",
+          to: lane,
+          author: "coordinator",
+          target: `@${lane}`,
+          status: t.status,
+          task: t,
+          body: `[${t.status}] ${t.title || t.task_id}${t.goal ? " — " + t.goal : ""}`,
+        });
+      }
+      if (updated > created + 1 && ["running", "review", "done", "failed", "cancelled"].includes(t.status)) {
+        const toReviewer = Boolean(t.s2e_mode) && t.status === "review";
+        if (!laneIsLead || toReviewer) {
+          items.push({
+            kind: "task",
+            id: `t-upd-${t.task_id}`,
+            ts: updated,
+            from: laneIsLead ? "coordinator" : lane,
+            to: toReviewer ? "s2e-reviewer" : "coordinator",
+            author: laneIsLead ? "coordinator" : lane,
+            target: toReviewer ? "@s2e-reviewer" : "@coordinator",
+            status: t.status,
+            task: t,
+            body: `[${t.status}] ${t.title || t.task_id}${t.result_summary ? " — " + t.result_summary : ""}`,
+          });
+        }
+      }
+    }
+    for (const m of state.messages) {
+      if (state.room && (m.room || "").trim() !== state.room) continue;
+      const sender = (m.sender || "lead").trim().replace(/^@/, "");
+      const target = (m.target_lane || "").trim().replace(/^@/, "");
+      const mentions = Array.from(String(m.body || "").matchAll(/@([a-zA-Z0-9_-]+)/g)).map((x) => x[1]);
+      const to = target || mentions[0] || "coordinator";
+      const r = roleOf(sender);
+      items.push({
+        kind: r === "monitor" ? "monitor" : "message",
+        id: `m-${m.id}`,
+        ts: Number(m.created_at || 0),
+        from: r === "lead" ? "coordinator" : sender,
+        to: roleOf(to) === "lead" ? "coordinator" : to,
+        author: r === "lead" ? "coordinator" : sender,
+        target: target ? `@${target}` : (mentions.length ? mentions.map((x) => `@${x}`).join(" ") : ""),
+        status: r === "monitor" ? "monitor" : r === "reviewer" ? "review" : "msg",
+        message: m,
+        body: m.body || "",
+      });
+    }
+    items.sort((a, b) => a.ts - b.ts);
+    return items;
+  }
+
+  function hexPoints(cx, cy, r) {
+    const pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 180) * (60 * i - 30);
+      pts.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+    }
+    return pts.join(" ");
+  }
+
+  function renderHive(visibleEvents, currentEvent) {
+    const svg = document.getElementById("graph-svg");
+    const tasks = currentRoomTasks();
+    const cutoffTs = currentEvent ? currentEvent.ts : Infinity;
+
+    const groupMap = new Map();
+    let hasS2e = false;
+    let s2eTasks = [];
+    for (const t of tasks) {
+      if (!state.isLive && Number(t.created_at || 0) > cutoffTs) continue;
+      const lane = (t.lane || "worker").trim();
+      if (t.s2e_mode) {
+        hasS2e = true;
+        s2eTasks.push(t);
+      }
+      // Central Coordinator hex already represents *-lead / coordinator parent lanes
+      if (isLeadLane(lane)) continue;
+      if (!groupMap.has(lane)) groupMap.set(lane, []);
+      groupMap.get(lane).push(t);
+    }
+
+    const groups = Array.from(groupMap.entries()).map(([name, list]) => {
+      const done = list.filter((t) => t.status === "done").length;
+      const running = list.filter((t) => t.status === "running").length;
+      const review = list.filter((t) => t.status === "review").length;
+      const waiting = list.filter((t) => ["todo", "blocked"].includes(t.status)).length;
+      const allDone = list.length > 0 && done === list.length;
+      return { name, role: roleOf(name), tasks: list, done, total: list.length, running, review, waiting, allDone };
+    });
+
+    // Dedicated S2E Reviewer hex when room uses S2E
+    if (hasS2e && !groupMap.has("s2e-reviewer")) {
+      const revPending = s2eTasks.filter((t) => t.status === "review").length;
+      const revDone = s2eTasks.filter((t) => t.status === "done").length;
+      groups.push({
+        name: "s2e-reviewer",
+        role: "reviewer",
+        tasks: s2eTasks,
+        done: revDone,
+        total: s2eTasks.length,
+        running: revPending,
+        review: revPending,
+        waiting: 0,
+        allDone: s2eTasks.length > 0 && revDone === s2eTasks.length,
+      });
+    }
+
+    // Show @monitor hex in Hive if @monitor posted in this room
+    const monitorMsgs = visibleEvents.filter((ev) => ev.kind === "monitor");
+    if (monitorMsgs.length > 0 && !groupMap.has("monitor")) {
+      groups.push({
+        name: "monitor",
+        role: "monitor",
+        tasks: [],
+        done: 0,
+        total: monitorMsgs.length,
+        running: 0,
+        review: 0,
+        waiting: 1,
+        allDone: false,
+        subtitle: `${monitorMsgs.length} alert`,
+      });
+    }
+
+    const shownGroups = groups.filter((g) => !(state.hideDone && g.allDone));
+    const totalTasks = tasks.length;
+    const totalDone = tasks.filter((t) => t.status === "done").length;
+    const allSwarmDone = totalTasks > 0 && totalDone === totalTasks;
+
+    const cx = 500;
+    const cy = 280;
+    const R = shownGroups.length <= 6 ? 88 : shownGroups.length <= 18 ? 78 : 68;
+    const hexGap = 16;
+    const hexStep = R + hexGap / Math.sqrt(3);
+
+    function hexSpiralCoords(count) {
+      const coords = [];
+      const dirs = [
+        [1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1],
+      ];
+      let ring = 1;
+      while (coords.length < count) {
+        let q = 0;
+        let r = -ring;
+        for (let side = 0; side < 6 && coords.length < count; side++) {
+          const [dq, dr] = dirs[side];
+          for (let s = 0; s < ring && coords.length < count; s++) {
+            coords.push([q, r]);
+            q += dq;
+            r += dr;
+          }
+        }
+        ring += 1;
+      }
+      return coords;
+    }
+
+    const spiral = hexSpiralCoords(shownGroups.length);
+    const positioned = shownGroups.map((g, idx) => {
+      const [q, r] = spiral[idx];
+      return {
+        ...g,
+        x: cx + hexStep * (Math.sqrt(3) * q + (Math.sqrt(3) / 2) * r),
+        y: cy + hexStep * (1.5 * r),
+      };
+    });
+
+    // Dynamic viewBox auto-fit so multi-ring hives never clip out of bounds
+    const halfW = (R * Math.sqrt(3)) / 2;
+    const pad = 28;
+    let minX = cx - halfW;
+    let maxX = cx + halfW;
+    let minY = cy - R;
+    let maxY = cy + R;
+    for (const g of positioned) {
+      if (g.x - halfW < minX) minX = g.x - halfW;
+      if (g.x + halfW > maxX) maxX = g.x + halfW;
+      if (g.y - R < minY) minY = g.y - R;
+      if (g.y + R > maxY) maxY = g.y + R;
+    }
+    const contentW = maxX - minX + pad * 2;
+    const contentH = maxY - minY + pad * 2;
+    const vbW = Math.max(760, contentW);
+    const vbH = Math.max(460, contentH);
+    const midX = (minX + maxX) / 2;
+    const midY = (minY + maxY) / 2;
+    svg.setAttribute(
+      "viewBox",
+      `${(midX - vbW / 2).toFixed(1)} ${(midY - vbH / 2).toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}`
+    );
+
+    let bgEdgesMarkup = "";
+    let fgEdgesMarkup = "";
+    for (const g of positioned) {
+      const isCurrentEdge =
+        currentEvent &&
+        (currentEvent.from === g.name || currentEvent.to === g.name);
+      const isWaiting = g.waiting > 0 || g.review > 0;
+      const dx = g.x - cx;
+      const dy = g.y - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const trim = Math.min(R * 0.92, dist * 0.42);
+      const sx = cx + ux * trim;
+      const sy = cy + uy * trim;
+      const ex = g.x - ux * trim;
+      const ey = g.y - uy * trim;
+      const bend = dist > R * 2.3 ? 0.28 : 0.1;
+      const mx = (sx + ex) / 2 + (ey - sy) * bend;
+      const my = (sy + ey) / 2 - (ex - sx) * bend;
+      const d = `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`;
+      if (isCurrentEdge) {
+        fgEdgesMarkup += `<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-dasharray="6 4" class="edge-flowing" opacity="0.95" pointer-events="none" />`;
+        fgEdgesMarkup += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3" fill="var(--blue)" pointer-events="none" /><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="3" fill="var(--blue)" pointer-events="none" />`;
+      } else if (isWaiting) {
+        fgEdgesMarkup += `<path d="${d}" fill="none" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="4 5" opacity="0.85" pointer-events="none" />`;
+      } else if (g.running > 0) {
+        bgEdgesMarkup += `<path d="${d}" fill="none" stroke="var(--blue)" stroke-width="1.4" opacity="0.5" pointer-events="none" />`;
+      } else {
+        bgEdgesMarkup += `<path d="${d}" fill="none" stroke="var(--edge-default)" stroke-width="1" opacity="0.35" pointer-events="none" />`;
+      }
+    }
+
+    // Central Lead / Coordinator Hex (prominent adaptive hero size)
+    const hexScale = R / 90;
+    const leadSize = Math.round(R * 0.96);
+    let hexMarkup = `
+      <g class="hex-group" data-lane="coordinator">
+        <polygon class="hex-poly" points="${hexPoints(cx, cy, R)}"
+          fill="var(--hex-fill)"
+          stroke="${allSwarmDone ? "var(--green)" : "var(--amber)"}"
+          stroke-width="${allSwarmDone ? 2.2 : 1.6}" />
+        <g class="${totalDone < totalTasks && totalTasks > 0 ? "cat-active" : ""}">
+          <image href="/avatars/lead.png?v=4" x="${(cx - leadSize / 2).toFixed(1)}" y="${(cy - R * 0.66).toFixed(1)}" width="${leadSize}" height="${leadSize}" />
+        </g>
+        <text x="${cx}" y="${(cy + R * 0.48).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="600">Coordinator</text>
+        <text x="${cx}" y="${(cy + R * 0.66).toFixed(1)}" text-anchor="middle" fill="var(--amber)" font-size="10" font-weight="650">LEAD · ${totalDone}/${totalTasks}</text>
+      </g>
+    `;
+
+    for (const g of positioned) {
+      const roleCol = roleColor(g.role);
+      const borderCol = g.allDone ? "var(--green)" : g.running > 0 ? roleCol : "var(--border-strong)";
+      const strokeW = g.allDone ? 2 : g.running > 0 ? 1.7 : 1.2;
+      const av = avatarFor(g.name);
+      const rBadge = roleLabel(g.role);
+      const shownCats = g.tasks.length ? g.tasks.slice(0, 5) : [{ status: g.role === "monitor" ? "todo" : "done" }];
+      const nCats = shownCats.length;
+      const catSize = Math.round(
+        (nCats === 1 ? 70 : nCats === 2 ? 54 : nCats === 3 ? 44 : nCats === 4 ? 38 : 32) * hexScale
+      );
+      const rawOffsets =
+        nCats === 1
+          ? [[0, 14]]
+          : nCats === 2
+          ? [[-26, 14], [26, 14]]
+          : nCats === 3
+          ? [[-26, 4], [26, 4], [0, 34]]
+          : nCats === 4
+          ? [[-22, 2], [22, 2], [-22, 36], [22, 36]]
+          : [[-30, 2], [0, 2], [30, 2], [-16, 34], [16, 34]];
+      const catOffsets = rawOffsets.map(([ox, oy]) => [ox * hexScale, oy * hexScale]);
+
+      let catsHtml = "";
+      shownCats.forEach((t, ci) => {
+        const [ox, oy] = catOffsets[ci];
+        const cls = t.status === "running" ? "cat-active" : t.status === "review" ? "cat-review" : "";
+        const op = t.status === "done" ? "0.9" : t.status === "running" ? "1" : "0.74";
+        const px = (g.x + ox - catSize / 2).toFixed(1);
+        const py = (g.y + oy - catSize / 2).toFixed(1);
+        const badgeR = Math.max(4.5, Math.min(6, catSize * 0.1));
+        catsHtml += `
+          <g opacity="${op}" class="${cls}">
+            <image href="${av}" x="${px}" y="${py}" width="${catSize}" height="${catSize}" />
+            ${t.status === "done" ? `<circle cx="${(g.x + ox + catSize * 0.34).toFixed(1)}" cy="${(g.y + oy - catSize * 0.30).toFixed(1)}" r="${badgeR.toFixed(1)}" fill="var(--green)" /><path d="M${(g.x + ox + catSize * 0.34 - 2.4).toFixed(1)} ${(g.y + oy - catSize * 0.30).toFixed(1)} l1.7 1.7 l3 -3.2" stroke="#08120e" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+          </g>
+        `;
+      });
+
+      const label = g.name.length > 15 ? g.name.slice(0, 14) + "…" : g.name;
+      const subText = g.subtitle || `${rBadge} · ${g.done}/${g.total}`;
+      hexMarkup += `
+        <g class="hex-group" data-lane="${esc(g.name)}">
+          <polygon class="hex-poly" points="${hexPoints(g.x, g.y, R)}"
+            fill="var(--hex-fill)" stroke="${borderCol}" stroke-width="${strokeW}" />
+          <text x="${g.x.toFixed(1)}" y="${(g.y - R * 0.50).toFixed(1)}" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="600">${esc(label)}</text>
+          <text x="${g.x.toFixed(1)}" y="${(g.y - R * 0.32).toFixed(1)}" text-anchor="middle" fill="${g.allDone ? "var(--green)" : roleCol}" font-size="10" font-weight="600">${esc(subText)}</text>
+          ${catsHtml}
+          ${g.tasks.length > 5 ? `<text x="${g.x.toFixed(1)}" y="${(g.y + R * 0.72).toFixed(1)}" text-anchor="middle" fill="var(--text-dim)" font-size="10.5">+${g.tasks.length - 5} more</text>` : ""}
+        </g>
+      `;
+    }
+
+    if (positioned.length === 0 && totalTasks === 0) {
+      hexMarkup += `<text x="500" y="425" text-anchor="middle" fill="var(--text-dim)" font-size="12.5">当前任务房间暂无子 Agent</text>`;
+    }
+
+    svg.innerHTML = `<g>${bgEdgesMarkup}${hexMarkup}${fgEdgesMarkup}</g>`;
+    svg.querySelectorAll(".hex-group").forEach((el) => {
+      el.addEventListener("click", () => openDrawerForLane(el.dataset.lane));
+    });
+
+    document.getElementById("graph-legend").innerHTML = `
+      <span class="legend-item"><span class="legend-line green"></span>Tasks done</span>
+      <span class="legend-item"><span class="legend-line blue"></span>Message just sent</span>
+      <span class="legend-item"><span class="legend-line amber"></span>Waiting on</span>
+    `;
+  }
+
+  function renderMentions(visibleEvents, currentEvent) {
+    const svg = document.getElementById("graph-svg");
+    svg.setAttribute("viewBox", "0 0 1000 560");
+    const tasks = currentRoomTasks();
+
+    const nodeSet = new Set(["coordinator"]);
+    const edgeCounts = new Map();
+    const activeNodes = new Set();
+
+    for (const t of tasks) {
+      const lane = (t.lane || "worker").trim();
+      if (t.s2e_mode) nodeSet.add("s2e-reviewer");
+      if (state.hideDone && t.status === "done") continue;
+      if (isLeadLane(lane)) {
+        if (t.status === "running") activeNodes.add("coordinator");
+        continue;
+      }
+      nodeSet.add(lane);
+      if (t.status === "running") activeNodes.add(lane);
+    }
+
+    for (const ev of visibleEvents) {
+      const from = ev.from ? (isLeadLane(ev.from) ? "coordinator" : ev.from) : "";
+      const to = ev.to ? (isLeadLane(ev.to) ? "coordinator" : ev.to) : "";
+      if (from) nodeSet.add(from);
+      if (to) nodeSet.add(to);
+      if (from && to && from !== to) {
+        const key = `${from}→${to}`;
+        edgeCounts.set(key, (edgeCounts.get(key) || 0) + 1);
+      }
+    }
+
+    const others = Array.from(nodeSet).filter((n) => n !== "coordinator");
+    const positions = new Map();
+    positions.set("coordinator", { x: 500, y: 110 });
+
+    const count = others.length;
+    others.forEach((name, idx) => {
+      if (count === 1) {
+        positions.set(name, { x: 500, y: 360 });
+      } else {
+        const spread = Math.min(Math.PI * 0.88, Math.max(Math.PI * 0.55, count * 0.34));
+        const startA = Math.PI / 2 - spread / 2;
+        const a = startA + (spread * idx) / (count - 1);
+        positions.set(name, {
+          x: 500 + 330 * Math.cos(a),
+          y: 205 + 230 * Math.sin(a),
+        });
+      }
+    });
+
+    const hover = state.hoverNode;
+    let defs = `
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--text-muted)" />
+        </marker>
+        <marker id="arrow-hi" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="var(--blue)" />
+        </marker>
+      </defs>
+    `;
+
+    let edgesHtml = "";
+    for (const [key, cnt] of edgeCounts.entries()) {
+      const [from, to] = key.split("→");
+      const p1 = positions.get(from);
+      const p2 = positions.get(to);
+      if (!p1 || !p2) continue;
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+      const sx = p1.x + (dx / dist) * 60;
+      const sy = p1.y + (dy / dist) * 20;
+      const ex = p2.x - (dx / dist) * 64;
+      const ey = p2.y - (dy / dist) * 22;
+      const curve = 28;
+      const cx = (sx + ex) / 2 + nx * curve;
+      const cy = (sy + ey) / 2 + ny * curve;
+      const isCurrent = currentEvent && currentEvent.from === from && currentEvent.to === to;
+      const isRelated = !hover || hover === from || hover === to;
+      const strokeW = Math.min(3.4, 1.1 + Math.log2(cnt + 1) * 0.75);
+      const stroke = isCurrent || (hover && isRelated) ? "var(--blue)" : "var(--edge-default)";
+      const op = hover ? (isRelated ? 0.95 : 0.14) : isCurrent ? 0.95 : 0.75;
+      edgesHtml += `
+        <g class="pill-edge" opacity="${op}">
+          <path d="M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}"
+            fill="none" stroke="${stroke}" stroke-width="${strokeW.toFixed(2)}"
+            marker-end="url(#${isCurrent || (hover && isRelated) ? "arrow-hi" : "arrow"})" />
+          <text x="${cx.toFixed(1)}" y="${(cy - 4).toFixed(1)}" text-anchor="middle" fill="var(--text-muted)" font-size="11">${cnt}</text>
+        </g>
+      `;
+    }
+
+    let nodesHtml = "";
+    for (const [name, pos] of positions.entries()) {
+      const role = roleOf(name);
+      const rCol = roleColor(role);
+      const av = avatarFor(name);
+      const w = Math.max(126, name.length * 8 + 72);
+      const h = 34;
+      const isWorking = activeNodes.has(name) || (name === "coordinator" && activeNodes.size > 0);
+      const isDimmed = hover && hover !== name && !Array.from(edgeCounts.keys()).some((k) => {
+        const [a, b] = k.split("→");
+        return (a === hover && b === name) || (b === hover && a === name);
+      });
+      nodesHtml += `
+        <g class="pill-node" data-lane="${esc(name)}" transform="translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})" opacity="${isDimmed ? 0.28 : 1}">
+          <rect x="${(-w / 2).toFixed(1)}" y="${(-h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h}" rx="17"
+            fill="var(--pill-bg)" stroke="${isWorking ? "var(--green)" : rCol}" stroke-width="${isWorking ? 1.7 : 1.2}" />
+          <image href="${av}" x="${(-w / 2 + 6).toFixed(1)}" y="-11" width="22" height="22" />
+          <circle cx="${(-w / 2 + 34).toFixed(1)}" cy="0" r="3"
+            fill="${isWorking ? "var(--green)" : "none"}"
+            stroke="${isWorking ? "var(--green)" : "var(--text-muted)"}" stroke-width="1.3" />
+          <text x="${(-w / 2 + 43).toFixed(1)}" y="4" fill="var(--text)" font-size="12.5" font-weight="550">${esc(name)}</text>
+        </g>
+      `;
+    }
+
+    svg.innerHTML = `${defs}<g>${edgesHtml}${nodesHtml}</g>`;
+    svg.querySelectorAll(".pill-node").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        state.hoverNode = el.dataset.lane;
+        renderGraph();
+      });
+      el.addEventListener("mouseleave", () => {
+        state.hoverNode = null;
+        renderGraph();
+      });
+      el.addEventListener("click", () => openDrawerForLane(el.dataset.lane));
+    });
+
+    document.getElementById("graph-legend").innerHTML = `
+      <span class="legend-item"><span class="legend-dot working"></span>working</span>
+      <span class="legend-item"><span class="legend-dot waiting"></span>standing by</span>
+      <span class="legend-item">→ interactions (width = count)</span>
+      <span class="legend-item">Hover node to highlight</span>
+    `;
+  }
+
+  function renderGraph() {
+    const tl = state.timeline;
+    const slider = document.getElementById("scrub-slider");
+    const maxIdx = Math.max(0, tl.length - 1);
+    slider.max = String(maxIdx);
+    if (state.isLive) state.cursor = maxIdx;
+    state.cursor = Math.max(0, Math.min(maxIdx, state.cursor));
+    slider.value = String(state.cursor);
+
+    const visibleEvents = tl.slice(0, state.cursor + 1);
+    const currentEvent = tl[state.cursor] || null;
+
+    const span = tl.length >= 2 ? tl[tl.length - 1].ts - tl[0].ts : 0;
+    const summaryEl = document.getElementById("scrub-summary");
+    if (tl.length === 0) {
+      summaryEl.textContent = "0 events";
+    } else if (state.isLive) {
+      summaryEl.textContent = `${tl.length} events over ${fmtSpan(span)}`;
+    } else {
+      summaryEl.textContent = `${state.cursor + 1} of ${tl.length} · ${fmtClock(currentEvent.ts)}`;
+    }
+
+    const liveBadge = document.getElementById("live-badge");
+    const liveText = document.getElementById("live-text");
+    liveBadge.classList.toggle("paused", !state.isLive);
+    liveText.textContent = state.isLive ? "Live" : "Replay";
+
+    if (state.graphMode === "hive") {
+      renderHive(visibleEvents, currentEvent);
+    } else {
+      renderMentions(visibleEvents, currentEvent);
+    }
+
+    const avatarEl = document.getElementById("strip-avatar");
+    const authorEl = document.getElementById("strip-author");
+    const roleEl = document.getElementById("strip-role");
+    const targetEl = document.getElementById("strip-target");
+    const timeEl = document.getElementById("strip-time");
+    const bodyEl = document.getElementById("strip-body");
+    if (currentEvent) {
+      const r = roleOf(currentEvent.author);
+      avatarEl.src = avatarFor(currentEvent.author);
+      authorEl.textContent = currentEvent.author || "coordinator";
+      roleEl.className = `role-chip ${r}`;
+      roleEl.textContent = roleLabel(r);
+      targetEl.textContent = currentEvent.target ? `→ ${currentEvent.target}` : "";
+      timeEl.textContent = fmtRel(currentEvent.ts);
+      bodyEl.textContent = currentEvent.body || "";
+    } else {
+      avatarEl.src = "/avatars/lead.png?v=4";
+      authorEl.textContent = "coordinator";
+      roleEl.className = "role-chip lead";
+      roleEl.textContent = "LEAD";
+      targetEl.textContent = "";
+      timeEl.textContent = "";
+      bodyEl.textContent = "当前任务房间暂无动态…";
+    }
+  }
+
+  function renderBoard() {
+    const feed = document.getElementById("board-feed");
+    const q = state.boardQuery.trim().toLowerCase();
+    const items = state.timeline.filter((ev) => {
+      if (state.boardFilter !== "all" && ev.kind !== state.boardFilter) return false;
+      if (q) {
+        const hay = `${ev.author} ${ev.target} ${ev.body}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).slice().reverse();
+
+    // Update composer @lane selector strictly with current room's lanes
+    const laneSel = document.getElementById("composer-lane");
+    const prevLane = laneSel.value;
+    const roomLanes = Array.from(new Set(currentRoomTasks().map((t) => (t.lane || "").trim()).filter(Boolean)));
+    laneSel.innerHTML = `<option value="">@all</option><option value="lead">@lead</option>` +
+      roomLanes.map((l) => `<option value="${esc(l)}">@${esc(l)}</option>`).join("");
+    if (prevLane && (prevLane === "lead" || roomLanes.includes(prevLane))) laneSel.value = prevLane;
+
+    if (items.length === 0) {
+      feed.innerHTML = `<div class="empty-state">当前任务房间（${esc(state.room || "未选择")}）暂无动态</div>`;
+      return;
+    }
+
+    feed.innerHTML = items.map((ev) => {
+      const r = roleOf(ev.author);
+      return `
+        <div class="feed-item ${r}">
+          <div class="feed-head">
+            <div class="feed-badges">
+              <img class="mini-avatar" src="${avatarFor(ev.author)}" alt="" />
+              <span class="post-author">${esc(ev.author)}</span>
+              <span class="role-chip ${r}">${roleLabel(r)}</span>
+              ${ev.target ? `<span class="post-target">→ ${esc(ev.target)}</span>` : ""}
+              ${ev.status && ev.status !== "msg" && ev.status !== "monitor" ? `<span class="badge ${esc(ev.status)}">${esc(ev.status)}</span>` : ""}
+            </div>
+            <span class="post-time">${esc(fmtClock(ev.ts))} · ${esc(fmtRel(ev.ts))}</span>
+          </div>
+          <div class="feed-body">${esc(ev.body)}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Strictly show ONLY members participating in the CURRENT room!
+  function renderMembers() {
+    const wrap = document.getElementById("members-wrap");
+    const tasks = currentRoomTasks();
+    const byName = new Map();
+
+    const activeCount = tasks.filter((t) => ["running", "todo", "review", "blocked"].includes(t.status)).length;
+    const doneCount = tasks.filter((t) => t.status === "done").length;
+
+    // 1. Lead / Coordinator for this room
+    byName.set("coordinator", {
+      name: "coordinator",
+      role: "lead",
+      group: activeCount > 0 ? "active" : "waiting",
+      sub: `${doneCount}/${tasks.length} tasks done in ${state.room || "room"}`,
+      ts: tasks.reduce((m, t) => Math.max(m, Number(t.updated_at || 0)), 0),
+    });
+
+    // 2. Workers in this room (strictly from this room's tasks)
+    let hasS2e = false;
+    let s2ePending = 0;
+    let s2eLatest = 0;
+    for (const t of tasks) {
+      const lane = (t.lane || "worker").trim();
+      const prev = byName.get(lane) || { name: lane, role: roleOf(lane), group: "done", sub: "", ts: 0 };
+      const ts = Number(t.updated_at || t.created_at || 0);
+      if (ts >= prev.ts) prev.ts = ts;
+      if (t.status === "running") {
+        prev.group = "active";
+        prev.sub = t.title || t.task_id;
+      } else if (["todo", "review", "blocked"].includes(t.status) && prev.group !== "active") {
+        prev.group = "waiting";
+        prev.sub = `[${t.status}] ${t.title || t.task_id}`;
+      } else if (!prev.sub) {
+        prev.sub = `[${t.status}] ${t.title || t.task_id}`;
+      }
+      byName.set(lane, prev);
+
+      if (t.s2e_mode) {
+        hasS2e = true;
+        if (t.status === "review") s2ePending += 1;
+        s2eLatest = Math.max(s2eLatest, ts);
+      }
+    }
+
+    // 3. S2E Reviewer (when this room has S2E enabled tasks)
+    if (hasS2e && !byName.has("s2e-reviewer")) {
+      byName.set("s2e-reviewer", {
+        name: "s2e-reviewer",
+        role: "reviewer",
+        group: s2ePending > 0 ? "active" : "waiting",
+        sub: s2ePending > 0 ? `正在评审 ${s2ePending} 个任务` : "S2E 独立评审待命（任务提交后自动触发）",
+        ts: s2eLatest,
+      });
+    }
+
+    // 4. @monitor Watchdog for this room
+    const roomMonitorMsgs = state.messages.filter((m) => (m.room || "").trim() === state.room && roleOf(m.sender) === "monitor");
+    const lastMonTs = roomMonitorMsgs.reduce((mx, m) => Math.max(mx, Number(m.created_at || 0)), 0);
+    const wd = state.watchdog;
+    byName.set("monitor", {
+      name: "monitor",
+      role: "monitor",
+      group: roomMonitorMsgs.length > 0 && activeCount > 0 ? "active" : "waiting",
+      sub: roomMonitorMsgs.length > 0
+        ? `已在本房间发出 ${roomMonitorMsgs.length} 次静默告警`
+        : (wd && wd.enabled ? `0-token 静默监测中（>${Math.round((wd.stall_timeout_sec || 900) / 60)}m 触发）` : "watchdog paused"),
+      ts: lastMonTs || (wd && wd.last_tick_at ? wd.last_tick_at : 0),
+    });
+
+    const members = Array.from(byName.values());
+    document.getElementById("tab-members-count").textContent = String(members.length);
+
+    const groups = [
+      { key: "active", label: "Active" },
+      { key: "waiting", label: "Standing by" },
+      { key: "done", label: "Done" },
+    ];
+
+    wrap.innerHTML = groups.map((g) => {
+      const list = members.filter((m) => m.group === g.key);
+      if (list.length === 0) return "";
+      return `
+        <div>
+          <div class="member-group-title">${g.label} · ${list.length}</div>
+          <div class="member-list">
+            ${list.map((m) => `
+              <div class="member-row" data-lane="${esc(m.name)}">
+                <div class="member-left">
+                  <span class="status-dot ${m.group}"></span>
+                  <img class="member-avatar" src="${avatarFor(m.name)}" alt="" />
+                  <span class="member-name">@${esc(m.name)}</span>
+                  <span class="role-chip ${m.role}">${roleLabel(m.role)}</span>
+                  <span class="member-sub">${esc(m.sub)}</span>
+                </div>
+                <div class="member-right">
+                  <span>${esc(fmtRel(m.ts))}</span>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    wrap.querySelectorAll(".member-row").forEach((el) => {
+      el.addEventListener("click", () => openDrawerForLane(el.dataset.lane));
+    });
+  }
+
+  function openDrawerForLane(lane) {
+    const drawer = document.getElementById("drawer");
+    const backdrop = document.getElementById("drawer-backdrop");
+    const role = roleOf(lane);
+    document.getElementById("drawer-avatar").src = avatarFor(lane);
+    document.getElementById("drawer-title").textContent = `@${lane}`;
+    const roleEl = document.getElementById("drawer-role");
+    roleEl.className = `role-chip ${role}`;
+    roleEl.textContent = roleLabel(role);
+
+    const bodyEl = document.getElementById("drawer-body");
+    const roomTasks = currentRoomTasks();
+    const list =
+      lane === "coordinator"
+        ? roomTasks
+        : lane === "s2e-reviewer"
+        ? roomTasks.filter((t) => t.s2e_mode)
+        : roomTasks.filter((t) => (t.lane || "").trim() === lane);
+
+    if (lane === "monitor") {
+      const wd = state.watchdog || {};
+      bodyEl.innerHTML = `
+        <div class="task-mini">
+          <div class="task-mini-title">0-Token Watchdog</div>
+          <div class="task-mini-desc">每 ${wd.interval_sec || 60} 秒检查当前任务房间；若全员静默超过 ${Math.round((wd.stall_timeout_sec || 900) / 60)} 分钟且仍有未完成任务，自动以 @monitor 身份发帖提醒。</div>
+          <div class="task-mini-desc">状态：${wd.running ? "运行中" : "未运行"} · 累计提醒：${wd.alerts_sent || 0} 次</div>
+        </div>
+      `;
+    } else if (list.length === 0) {
+      bodyEl.innerHTML = `<div class="empty-state">当前房间内该成员暂无任务</div>`;
+    } else {
+      bodyEl.innerHTML = list.map((t) => {
+        const matchedWorker = (state.workers || [])
+          .filter((w) => w.session_url && (w.room === state.room || !w.room) && (w.lane === t.lane || w.worker_id === t.owner))
+          .sort((a, b) => (b.updated_at || 0) - (a.updated_at || 0))[0];
+        const safeSessionUrl = matchedWorker && isSafeHttpUrl(matchedWorker.session_url)
+          ? matchedWorker.session_url.trim()
+          : "";
+        const sessionBtn = safeSessionUrl
+          ? `<a class="mini-btn" data-session-link="1" href="${esc(safeSessionUrl)}" target="swarm_lead_window" rel="noopener noreferrer">打开会话 ↗</a>`
+          : "";
+        return `
+        <div class="task-mini">
+          <div class="task-mini-top">
+            <span class="task-mini-title">${esc(t.title || t.task_id)}</span>
+            <span class="badge ${esc(t.status)}">${esc(t.status)}</span>
+          </div>
+          <div class="task-mini-desc">${esc(t.result_summary || t.goal || "")}</div>
+          <div class="task-mini-actions">
+            ${sessionBtn}
+            ${["todo", "running", "review"].includes(t.status) ? `<button class="mini-btn" data-act="retry" data-id="${esc(t.task_id)}">Retry Wake</button>` : ""}
+            <button class="mini-btn" data-act="s2e" data-id="${esc(t.task_id)}" data-s2e="${t.s2e_mode ? "1" : "0"}">S2E: ${t.s2e_mode ? "ON" : "OFF"}</button>
+            ${["todo", "running", "review"].includes(t.status) ? `<button class="mini-btn danger" data-act="cancel" data-id="${esc(t.task_id)}">Cancel</button>` : ""}
+          </div>
+        </div>
+      `;
+      }).join("");
+
+      bodyEl.querySelectorAll("button[data-act]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          const act = btn.dataset.act;
+          btn.disabled = true;
+          try {
+            let res;
+            if (act === "retry") {
+              res = await fetch(`/api/tasks/${encodeURIComponent(id)}/retry-wake`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+            } else if (act === "s2e") {
+              const next = btn.dataset.s2e !== "1";
+              res = await fetch(`/api/tasks/${encodeURIComponent(id)}/s2e`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: next }) });
+            } else if (act === "cancel") {
+              res = await fetch(`/api/tasks/${encodeURIComponent(id)}/cancel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: "cancelled from dashboard" }) });
+            }
+            if (res && !res.ok) {
+              showInPageToast({ room: state.room, title: `操作失败 (${res.status})`, body: res.status === 401 ? "请先配置 SWARM_HTTP_TOKEN 鉴权令牌" : "请求被服务端拒绝，请稍后重试" });
+              return;
+            }
+            await refresh();
+            openDrawerForLane(lane);
+          } catch {
+            showInPageToast({ room: state.room, title: "网络错误", body: "操作未完成，请检查连接后重试" });
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    bodyEl.querySelectorAll("a[data-session-link]").forEach((a) => {
+      a.addEventListener("click", (ev) => {
+        if (!isSafeHttpUrl(a.href)) {
+          ev.preventDefault();
+          return;
+        }
+        ev.preventDefault();
+        window.open(a.href, LEAD_WINDOW_NAME);
+      });
+    });
+    drawer.classList.add("open");
+    backdrop.classList.add("open");
+  }
+
+  function closeDrawer() {
+    document.getElementById("drawer").classList.remove("open");
+    document.getElementById("drawer-backdrop").classList.remove("open");
+  }
+
+  function renderSidebar() {
+    const listEl = document.getElementById("room-list");
+    const q = state.roomSearch.trim().toLowerCase();
+    const roomStats = new Map();
+    for (const t of state.tasks) {
+      const r = roomOfTask(t);
+      const cur = roomStats.get(r) || { latest: 0, running: 0, active: 0, done: 0, total: 0, s2e: false };
+      cur.total += 1;
+      if (t.status === "running") cur.running += 1;
+      if (["todo", "running", "review", "blocked"].includes(t.status)) cur.active += 1;
+      if (t.status === "done") cur.done += 1;
+      if (t.s2e_mode) cur.s2e = true;
+      cur.latest = Math.max(cur.latest, Number(t.updated_at || t.created_at || 0));
+      roomStats.set(r, cur);
+    }
+
+    const sorted = Array.from(roomStats.entries())
+      .filter(([r]) => !q || r.toLowerCase().includes(q))
+      .sort((a, b) => {
+        if ((b[1].active > 0) !== (a[1].active > 0)) return b[1].active - a[1].active;
+        return b[1].latest - a[1].latest;
+      });
+
+    if ((!state.room || !roomStats.has(state.room)) && sorted.length > 0) {
+      state.room = sorted[0][0];
+    }
+
+    recomputeUnread();
+
+    document.getElementById("room-total-badge").textContent = `${roomStats.size} rooms`;
+
+    const activeRooms = sorted.filter(([, st]) => st.active > 0);
+    const doneRooms = sorted.filter(([, st]) => st.active === 0);
+
+    const renderGroup = (title, rows) => {
+      if (!rows.length) return "";
+      return `
+        <div class="room-section-label">${title} · ${rows.length}</div>
+        ${rows.map(([r, st]) => {
+          const dotCls = st.running > 0 ? "running" : st.active > 0 ? "todo" : "done";
+          const unread = r === state.room ? 0 : (state.unreadByRoom.get(r) || 0);
+          const unreadLabel = unread > 99 ? "99+" : String(unread);
+          return `
+            <div class="room-item ${r === state.room ? "active" : ""} ${unread > 0 ? "has-unread" : ""}" data-room="${esc(r)}">
+              <div class="room-item-top">
+                <div class="room-name-wrap">
+                  <span class="room-dot ${dotCls}"></span>
+                  <span class="room-name" title="${esc(r)}">${esc(r)}</span>
+                  ${unread > 0 ? `<span class="room-unread-dot" title="${unread} 条未读"></span>` : ""}
+                </div>
+                <span class="room-top-right">
+                  ${unread > 0 ? `<span class="room-unread-badge">${unreadLabel}</span>` : ""}
+                  <span class="room-frac">${st.done}/${st.total}</span>
+                </span>
+              </div>
+              <div class="room-item-sub">
+                <span>${st.active > 0 ? `${st.active} active` : "completed"}${st.s2e ? " · S2E" : ""}</span>
+                <span>${esc(fmtRel(st.latest))}</span>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      `;
+    };
+
+    listEl.innerHTML =
+      renderGroup("Active Swarms", activeRooms) +
+      renderGroup("Completed", doneRooms) ||
+      `<div class="empty-state">暂无匹配的 Swarm 房间</div>`;
+
+    listEl.querySelectorAll(".room-item").forEach((el) => {
+      el.addEventListener("click", async () => {
+        if (state.room === el.dataset.room) {
+          markRoomRead(state.room);
+          renderSidebar();
+          return;
+        }
+        await switchToRoom(el.dataset.room);
+      });
+    });
+
+    // Update top header title
+    document.getElementById("current-room-title").textContent = state.room || "Swarm Board";
+    const pill = document.getElementById("current-room-pill");
+    const curStat = roomStats.get(state.room);
+    if (curStat && curStat.s2e) {
+      pill.style.display = "inline-flex";
+      pill.className = "role-chip reviewer";
+      pill.textContent = "S2E";
+    } else {
+      pill.style.display = "none";
+    }
+
+    // Direct jump link to active Lead Gemini session for this room
+    const leadLink = document.getElementById("current-lead-link");
+    if (leadLink) {
+      const roomWorkers = (state.workers || []).filter((w) => {
+        const wRoom = (w.room || w.project || "").trim();
+        return wRoom === state.room && (w.session_url || "").trim();
+      });
+      const leadWorker =
+        roomWorkers.find((w) => w.status === "active" && (/lead/i.test(w.lane || "") || /lead/i.test(w.prefix || ""))) ||
+        roomWorkers.find((w) => w.status === "active") ||
+        roomWorkers.find((w) => /lead/i.test(w.lane || "") || /lead/i.test(w.prefix || "")) ||
+        roomWorkers[0];
+      if (leadWorker && isSafeHttpUrl(leadWorker.session_url)) {
+        leadLink.href = leadWorker.session_url.trim();
+        leadLink.style.display = "inline-flex";
+      } else {
+        leadLink.href = "#";
+        leadLink.style.display = "none";
+      }
+    }
+  }
+
+  function renderAll() {
+    renderSidebar();
+    state.timeline = buildTimeline();
+    document.getElementById("tab-board-count").textContent = String(state.timeline.length);
+    renderGraph();
+    renderBoard();
+    renderMembers();
+  }
+
+  async function fetchRoomMessages() {
+    if (!state.room) {
+      state.messages = [];
+      return;
+    }
+    const res = await fetch(`/api/messages?room=${encodeURIComponent(state.room)}&limit=300`);
+    if (res.ok) {
+      const mdata = await res.json();
+      state.messages = mdata.messages || [];
+    }
+  }
+
+  async function refresh() {
+    if (state.refreshInFlight) return;
+    state.refreshInFlight = true;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 10000) : null;
+    try {
+      const arch = state.includeArchived ? "1" : "0";
+      const opts = ctrl ? { signal: ctrl.signal } : {};
+      const [boardRes, allMsgRes] = await Promise.all([
+        fetch(`/api/board?include_archived=${arch}&limit=300`, opts),
+        fetch(`/api/messages?limit=500`, opts),
+      ]);
+      if (boardRes.status === 401 || allMsgRes.status === 401) {
+        if (!state.authWarned) {
+          state.authWarned = true;
+          showInPageToast({ room: state.room, title: "需要鉴权 (401)", body: "服务端已启用 SWARM_HTTP_TOKEN，请携带 Bearer Token 访问。" });
+        }
+        return;
+      }
+      state.authWarned = false;
+      if (boardRes.ok) {
+        const data = await boardRes.json();
+        state.tasks = data.tasks || [];
+        state.workers = data.workers || [];
+        state.watchdog = data.watchdog || null;
+        state.boardLoadedOnce = true;
+      }
+      if (allMsgRes.ok) {
+        const amdata = await allMsgRes.json();
+        state.allMessages = amdata.messages || [];
+      }
+      renderSidebar(); // ensures state.room is chosen & unread state computed before fetching room messages
+      checkDesktopNotifications();
+      await fetchRoomMessages();
+      renderAll();
+    } catch (err) {
+      if (!err || err.name !== "AbortError") {
+        console.error("[swarm-ui] refresh failed", err);
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+      state.refreshInFlight = false;
+    }
+  }
+
+  function stopPlayback() {
+    state.playing = false;
+    if (state.playTimer) {
+      clearInterval(state.playTimer);
+      state.playTimer = null;
+    }
+    document.getElementById("btn-play").textContent = "▶";
+  }
+
+  // Sidebar collapse/expand
+  const sidebar = document.getElementById("sidebar");
+  const openBtn = document.getElementById("sidebar-open");
+  document.getElementById("sidebar-collapse").addEventListener("click", () => {
+    sidebar.classList.add("collapsed");
+    openBtn.style.display = "inline-flex";
+  });
+  openBtn.addEventListener("click", () => {
+    sidebar.classList.remove("collapsed");
+    openBtn.style.display = "none";
+  });
+
+  document.getElementById("room-search").addEventListener("input", (e) => {
+    state.roomSearch = e.target.value;
+    renderSidebar();
+  });
+
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.activeTab = btn.dataset.tab;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".view-panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${state.activeTab}`));
+    });
+  });
+
+  document.getElementById("include-archived").addEventListener("change", (e) => {
+    state.includeArchived = e.target.checked;
+    refresh();
+  });
+
+  document.getElementById("mode-hive").addEventListener("click", () => {
+    state.graphMode = "hive";
+    document.getElementById("mode-hive").classList.add("active");
+    document.getElementById("mode-mentions").classList.remove("active");
+    renderGraph();
+  });
+  document.getElementById("mode-mentions").addEventListener("click", () => {
+    state.graphMode = "mentions";
+    document.getElementById("mode-mentions").classList.add("active");
+    document.getElementById("mode-hive").classList.remove("active");
+    renderGraph();
+  });
+
+  document.getElementById("hide-done").addEventListener("change", (e) => {
+    state.hideDone = e.target.checked;
+    renderGraph();
+  });
+
+  document.getElementById("scrub-slider").addEventListener("input", (e) => {
+    stopPlayback();
+    state.cursor = Number(e.target.value);
+    state.isLive = state.cursor >= Math.max(0, state.timeline.length - 1);
+    renderGraph();
+  });
+
+  document.getElementById("btn-prev").addEventListener("click", () => {
+    stopPlayback();
+    state.isLive = false;
+    state.cursor = Math.max(0, state.cursor - 1);
+    renderGraph();
+  });
+  document.getElementById("btn-next").addEventListener("click", () => {
+    stopPlayback();
+    const maxIdx = Math.max(0, state.timeline.length - 1);
+    state.cursor = Math.min(maxIdx, state.cursor + 1);
+    state.isLive = state.cursor >= maxIdx;
+    renderGraph();
+  });
+  document.getElementById("btn-play").addEventListener("click", () => {
+    if (state.playing) {
+      stopPlayback();
+      return;
+    }
+    const maxIdx = Math.max(0, state.timeline.length - 1);
+    if (state.cursor >= maxIdx) state.cursor = 0;
+    state.isLive = false;
+    state.playing = true;
+    document.getElementById("btn-play").textContent = "⏸";
+    renderGraph();
+    state.playTimer = setInterval(() => {
+      const end = Math.max(0, state.timeline.length - 1);
+      if (state.cursor >= end) {
+        state.isLive = true;
+        stopPlayback();
+        renderGraph();
+        return;
+      }
+      state.cursor += 1;
+      renderGraph();
+    }, 850);
+  });
+
+  function jumpLive() {
+    stopPlayback();
+    state.isLive = true;
+    renderGraph();
+  }
+  document.getElementById("btn-jump-live").addEventListener("click", jumpLive);
+  document.getElementById("live-badge").addEventListener("click", jumpLive);
+
+  document.getElementById("post-strip").addEventListener("click", () => {
+    document.querySelector('.tab[data-tab="board"]').click();
+  });
+
+  document.querySelectorAll(".filter-pill").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.boardFilter = btn.dataset.filter;
+      document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("active", b === btn));
+      renderBoard();
+    });
+  });
+
+  document.getElementById("board-search").addEventListener("input", (e) => {
+    state.boardQuery = e.target.value;
+    renderBoard();
+  });
+
+  document.getElementById("composer-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("composer-input");
+    const lane = document.getElementById("composer-lane").value;
+    const body = input.value.trim();
+    if (!body || !state.room) return;
+    const sendBtn = document.getElementById("composer-send");
+    sendBtn.disabled = true;
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ room: state.room, sender: "lead", body, target_lane: lane }),
+      });
+      if (!res.ok) {
+        showInPageToast({ room: state.room, title: `发送失败 (${res.status})`, body: "消息未发送，已保留输入内容。" });
+        return;
+      }
+      input.value = "";
+      await fetchRoomMessages();
+      renderAll();
+    } catch {
+      showInPageToast({ room: state.room, title: "发送失败", body: "网络异常，已保留输入内容。" });
+    } finally {
+      sendBtn.disabled = false;
+    }
+  });
+
+  document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+  document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+
+  const themeBtn = document.getElementById("theme-btn");
+  themeBtn.addEventListener("click", () => {
+    const html = document.documentElement;
+    const next = html.dataset.theme === "dark" ? "light" : "dark";
+    html.dataset.theme = next;
+    themeBtn.textContent = next === "dark" ? "☀" : "☾";
+    try { localStorage.setItem("swarm-theme", next); } catch {}
+  });
+  try {
+    const saved = localStorage.getItem("swarm-theme");
+    if (saved === "light") {
+      document.documentElement.dataset.theme = "light";
+      themeBtn.textContent = "☾";
+    }
+  } catch {}
+
+  // Reuse target window when opening current Lead session (keeps href for right/middle click)
+  const leadLinkEl = document.getElementById("current-lead-link");
+  if (leadLinkEl) {
+    leadLinkEl.addEventListener("click", (e) => {
+      const url = leadLinkEl.href;
+      if (!url || url === "#" || !isSafeHttpUrl(url)) return;
+      e.preventDefault();
+      window.open(url, LEAD_WINDOW_NAME);
+    });
+  }
+
+  // Optional desktop notifications toggle (default off)
+  loadReadState();
+  try {
+    state.notifyEnabled = localStorage.getItem(NOTIFY_ENABLED_KEY) === "1";
+  } catch {}
+  updateNotifyButton();
+  const notifyBtn = document.getElementById("notify-btn");
+  if (notifyBtn) {
+    notifyBtn.addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        updateNotifyButton();
+        return;
+      }
+      if (state.notifyEnabled) {
+        state.notifyEnabled = false;
+        try { localStorage.setItem(NOTIFY_ENABLED_KEY, "0"); } catch {}
+        updateNotifyButton();
+        return;
+      }
+      if ("Notification" in window && Notification.permission === "default") {
+        try { await Notification.requestPermission(); } catch {}
+      }
+      state.notifyEnabled = true;
+      try { localStorage.setItem(NOTIFY_ENABLED_KEY, "1"); } catch {}
+      updateNotifyButton();
+      showInPageToast({
+        room: state.room,
+        title: "通知已开启",
+        body: ("Notification" in window && Notification.permission === "granted")
+          ? "将在主 Agent 完成或 S2E 评审通过/不通过时提醒你。"
+          : "已启用页内提醒（当前非 HTTPS，浏览器拦截系统弹窗）。",
+      });
+    });
+  }
+
+  function schedulePoll() {
+    const delay = document.hidden ? 20000 : 4000;
+    setTimeout(async () => {
+      await refresh();
+      schedulePoll();
+    }, delay);
+  }
+  refresh().then(schedulePoll);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) refresh();
+  });
+})();
+</script>
+</body>
+</html>

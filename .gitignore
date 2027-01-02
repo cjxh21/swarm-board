@@ -1,0 +1,10 @@
+.env
+devices.json
+mcp_config.json
+data/
+results/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.hub-node-*.env
